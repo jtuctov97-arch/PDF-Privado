@@ -516,7 +516,7 @@ input[type=range]{width:100%;accent-color:var(--tc);min-height:30px}
             <button class="tb" id="e-redo" title="Rehacer (Ctrl+Y)" aria-label="Rehacer"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5l4 4-4 4"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
           </div>
           <div class="erow" id="e-ctx">
-            <div class="egrp" data-g="none"><span class="hint" id="e-hint"></span><div class="seg" id="e-mode" style="margin-left:auto;flex:none"><button data-v="linea" aria-pressed="true">Por línea</button><button data-v="parrafo" aria-pressed="false">Por párrafo</button></div></div>
+            <div class="egrp" data-g="none"><span class="hint" id="e-hint"></span><div class="seg" id="e-mode" style="margin-left:auto;flex:none"><button data-v="parrafo" aria-pressed="true">Por párrafo</button><button data-v="linea" aria-pressed="false">Por línea</button></div></div>
             <div class="egrp hide" data-g="text">
               <select id="e-f" aria-label="Tipo de letra" title="Tipo de letra"></select>
               <button class="tb" id="e-zm" aria-label="Letra más chica" title="Letra más chica">A−</button><input type="number" id="e-z" min="3" max="300" step="0.5" inputmode="decimal" aria-label="Tamaño de letra" title="Tamaño de letra"><button class="tb" id="e-zp" aria-label="Letra más grande" title="Letra más grande">A+</button>
@@ -2873,7 +2873,7 @@ function sweep(doc) {
    EDITAR PDF
    ================================================================= */
 {
-  const E = { srcs: [], pages: [], cur: 0, sel: null, rng: null, tool: 'sel', mode: 'linea', zoom: 1, Z: 1, key: 0, iid: 0, hist: [], fut: [], base: '', tcom: 0, tok: 0, shown: null, th: new Map(), tt: new Map(), bg: new Map(), imgs: new Map(), dirty: false, st: null };
+  const E = { srcs: [], pages: [], cur: 0, sel: null, rng: null, tool: 'sel', mode: 'parrafo', zoom: 1, Z: 1, key: 0, iid: 0, hist: [], fut: [], base: '', tcom: 0, tok: 0, shown: null, th: new Map(), tt: new Map(), bg: new Map(), imgs: new Map(), dirty: false, st: null };
   const sheet = $('#e-sheet'), cv = $('#e-cv'), stage = $('#e-stage'), hitsEl = $('#e-hits'), itemsEl = $('#e-items'), covEl = $('#e-cov'), pop = $('#e-pop');
   const pgOf = () => E.pages[E.cur], srcOf = pg => pg && pg.s ? SRC.get(pg.s) : null;
   const selIt = () => { const pg = pgOf(); return pg && E.sel ? pg.items.find(x => x.id === E.sel) || null : null; };
@@ -3043,7 +3043,7 @@ function sweep(doc) {
     const Z = E.Z, had = ce && document.activeElement === ce;
     let html = ''; drawCovers();
     for (const it of pg.items) {
-      const on = it.id === E.sel, hd = '<span class="h mv' + (it.x * Z < 36 ? ' up' : '') + '" data-h="mv" title="Mover"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></span>';
+      const on = it.id === E.sel, hd = '<span class="h mv' + (it.x * Z < 22 ? ' up' : '') + '" data-h="mv" title="Mover"' + (it.x * Z >= 22 && it.x * Z < 34 ? ' style="left:' + -(it.x * Z + 1) + 'px"' : '') + '><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg></span>';
       if (it.t === 'text') {
         const L = fitText(it);
         html += '<div class="it tx' + (on ? ' cur' : '') + '" data-id="' + it.id + '" style="' + boxCss(it, Z) + (it.op != null && it.op < 1 ? ';opacity:' + it.op : '') + '">' +
@@ -3173,7 +3173,7 @@ function sweep(doc) {
     for (const el of $$('#e-ctx .egrp')) { const k = el.dataset.g; el.classList.toggle('hide', !(k === g || (it && k === 'any') || (k === 'op' && g === 'img'))); }
     for (const b of $$('#e-tools [data-t]')) b.setAttribute('aria-pressed', b.dataset.t === E.tool);
     sheet.className = 'sheet t-' + E.tool;
-    $('#e-hint').textContent = E.tool === 'txt' ? 'Toca el lugar de la hoja donde quieres escribir.' : E.tool === 'tapa' ? 'Arrastra sobre la hoja para cubrir esa parte.' : 'Toca un texto de la hoja para cambiarlo.';
+    $('#e-hint').textContent = E.tool === 'txt' ? 'Toca el lugar de la hoja donde quieres escribir.' : E.tool === 'tapa' ? 'Arrastra sobre la hoja para cubrir esa parte.' : E.mode === 'linea' ? 'Toca una línea para cambiarla.' : 'Toca un párrafo para cambiarlo.';
     $('#e-mode').classList.toggle('hide', E.tool !== 'sel');
     if (!it) return;
     $('#e-op').value = Math.round((it.op == null ? 1 : it.op) * 100);
@@ -3299,7 +3299,7 @@ function sweep(doc) {
     drawItemsDom(); if (ce) { ce.focus({ preventScroll: true }); setCaret(0, 0); } drawHits(); syncBar();
   }
   for (const b of $$('#e-tools [data-t]')) b.onclick = () => { select(null); E.tool = E.tool === b.dataset.t ? 'sel' : b.dataset.t; drawHits(); syncBar(); };
-  group($('#e-mode'), v => { E.mode = v; drawHits(); });
+  group($('#e-mode'), v => { E.mode = v; drawHits(); syncBar(); });
 
   /* ---- arrastrar y cambiar tamaño ---- */
   let drag = null;
